@@ -1,0 +1,2551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>✨ 이터널 리턴 3인 조합 빌더</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: rgba(20, 27, 46, 0.78);
+    --panel-solid: #141b2e;
+    --panel2: rgba(30, 41, 68, 0.72);
+    --border: rgba(148, 163, 184, 0.16);
+    --accent: #38bdf8;
+    --pink: #f472b6;
+    --lavender: #a78bfa;
+    --gold: #fbbf24;
+    --green: #34d399;
+    --red: #fb7185;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14) 0%, transparent 38%),
+      radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.12) 0%, transparent 36%),
+      radial-gradient(circle at 50% 90%, rgba(167, 139, 250, 0.10) 0%, transparent 45%),
+      var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+    word-break: keep-all;
+  }
+
+  /* 헤더 */
+  header {
+    background: rgba(12, 17, 32, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #38bdf8, #a78bfa 60%, #f472b6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    box-shadow: 0 4px 14px rgba(167, 139, 250, 0.35);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #ffffff, #bae6fd 60%, #f5d0fe);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: rgba(9, 13, 24, 0.65);
+    padding: 4px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+  .tab-btn {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 7px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.85rem;
+    transition: 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab-btn:hover { color: #fff; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.28);
+  }
+
+  .count-pill {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .icon-pill-btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.82rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: 0.16s ease;
+  }
+  .icon-pill-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .icon-pill-btn:active { transform: scale(0.96); }
+
+  .api-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #64748b;
+    transition: 0.2s;
+  }
+  .api-dot.connected {
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+  }
+
+  .spin-icon { display: inline-block; transition: transform 0.45s ease; }
+  .icon-pill-btn.spinning .spin-icon { transform: rotate(360deg); }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 18px 40px; }
+  .hidden { display: none !important; }
+
+  /* 아바타 */
+  .avatar-wrap {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, color-mix(in srgb, var(--role-color, #38bdf8) 26%, #141b2e), #090d18);
+  }
+  .avatar-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: transform 0.24s ease;
+  }
+  .char-card:hover .avatar-wrap img { transform: scale(1.07); }
+  .avatar-fallback {
+    display: none;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 6px;
+    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--role-color, #38bdf8) 42%, #1e293b), #0b1120 85%);
+  }
+  .avatar-wrap.broken img { display: none; }
+  .avatar-wrap.broken .avatar-fallback { display: flex; }
+
+  /* 3인 슬롯 */
+  .squad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 920px) { .squad-grid { grid-template-columns: 1fr; } }
+
+  .slot-card {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 2px dashed rgba(148, 163, 184, 0.24);
+    border-radius: 20px;
+    min-height: 146px;
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+    transition: 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  }
+  .slot-card:hover { border-color: rgba(56, 189, 248, 0.5); }
+  .slot-card.active-target {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2), 0 10px 26px rgba(56, 189, 248, 0.14);
+  }
+  .slot-card.filled {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--role-color, #38bdf8) 55%, rgba(255,255,255,0.12));
+    background: linear-gradient(135deg, rgba(20, 27, 46, 0.92) 35%, color-mix(in srgb, var(--role-color, #38bdf8) 18%, #141b2e) 100%);
+  }
+
+  .slot-portrait-pane {
+    width: 112px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(8, 12, 24, 0.45);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    flex-shrink: 0;
+  }
+  .slot-portrait {
+    width: 86px;
+    height: 86px;
+    border-radius: 18px;
+    border: 2px solid color-mix(in srgb, var(--role-color, #38bdf8) 70%, #fff);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .slot-content {
+    flex: 1;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .slot-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .slot-player-pill {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+  }
+  .remove-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(251, 113, 133, 0.18);
+    color: #fda4af;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.15s;
+    flex-shrink: 0;
+  }
+  .remove-circle:hover { background: var(--red); color: #fff; transform: scale(1.08); }
+
+  .slot-name-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 4px;
+  }
+  .slot-name { font-size: 1.12rem; font-weight: 800; color: #fff; line-height: 1.2; }
+  .weapon-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+
+  .slot-empty {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: var(--muted);
+    gap: 6px;
+    font-size: 0.84rem;
+  }
+  .slot-empty-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    color: var(--accent);
+  }
+
+  .weapon-switcher { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .w-chip {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(9, 13, 24, 0.6);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .w-chip:hover { color: #fff; border-color: var(--accent); }
+  .w-chip.active { background: var(--accent); color: #090d16; border-color: var(--accent); }
+
+  /* 티어 & 승률 & 태그 */
+  .tier-badge {
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 8px;
+    display: inline-block;
+  }
+  .tier-S { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.55); }
+  .tier-A { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.55); }
+  .tier-B { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.5); }
+  .tier-C { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
+
+  .wr-text { font-weight: 800; font-size: 0.76rem; }
+  .wr-high { color: #6ee7b7; }
+  .wr-mid { color: #7dd3fc; }
+  .wr-low { color: #94a3b8; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .tag {
+    font-size: 0.68rem;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+    background: rgba(9, 13, 24, 0.55);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+  }
+  .tag.tank { color: #93c5fd; background: rgba(59,130,246,0.16); border-color: rgba(59,130,246,0.4); }
+  .tag.warrior { color: #fdba74; background: rgba(249,115,22,0.16); border-color: rgba(249,115,22,0.4); }
+  .tag.assassin { color: #f9a8d4; background: rgba(236,72,153,0.16); border-color: rgba(236,72,153,0.4); }
+  .tag.mage { color: #d8b4fe; background: rgba(168,85,247,0.16); border-color: rgba(168,85,247,0.4); }
+  .tag.adc { color: #fde047; background: rgba(234,179,8,0.16); border-color: rgba(234,179,8,0.4); }
+  .tag.support { color: #6ee7b7; background: rgba(52,211,153,0.18); border-color: rgba(52,211,153,0.45); }
+
+  /* 버튼 바 */
+  .action-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 0.83rem;
+    font-weight: 700;
+    transition: 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btn:active { transform: scale(0.96); }
+  .btn.primary {
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    color: #fff;
+    border: none;
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+  }
+  .btn.gold { background: rgba(251, 191, 36, 0.18); color: #fde68a; border-color: rgba(251, 191, 36, 0.4); }
+  .btn.green { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.4); }
+  .btn.pink { background: rgba(244, 114, 182, 0.18); color: #fbcfe8; border-color: rgba(244, 114, 182, 0.4); }
+  .btn.danger { background: rgba(251, 113, 133, 0.15); color: #fda4af; border-color: rgba(251, 113, 133, 0.35); }
+
+  /* 분석 박스 */
+  .analysis-box {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 15px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+  .analysis-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .grade-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(9, 13, 24, 0.55);
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+  .score-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .score-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+  .feedback-list {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 0.84rem;
+  }
+  .feedback-list li {
+    padding: 6px 12px;
+    border-radius: 11px;
+    background: rgba(9, 13, 24, 0.55);
+    border: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .feedback-list li.good { border-color: rgba(52, 211, 153, 0.4); color: #a7f3d0; }
+  .feedback-list li.warn { border-color: rgba(251, 191, 36, 0.4); color: #fde68a; }
+  .feedback-list li.bad { border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; }
+
+  /* 필터 */
+  .filter-panel {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 13px 15px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  input[type="text"], input[type="password"], textarea, select {
+    background: rgba(9, 13, 24, 0.72);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 11px;
+    font-size: 0.86rem;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+  input[type="text"] { flex: 1; min-width: 180px; }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  }
+
+  .role-chip {
+    background: rgba(9, 13, 24, 0.55);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.79rem;
+    font-weight: 700;
+    transition: 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .role-chip:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+  .role-chip.active {
+    background: var(--chip-color, var(--accent));
+    color: #090d16;
+    border-color: transparent;
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--chip-color, #38bdf8) 40%, transparent);
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    background: rgba(9, 13, 24, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .mode-btn {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .mode-btn.active { background: var(--accent); color: #090d16; }
+
+  .role-section { margin-bottom: 24px; }
+  .role-section-header {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+    background: color-mix(in srgb, var(--sec-color, #38bdf8) 16%, rgba(20, 27, 46, 0.9));
+    border: 1px solid color-mix(in srgb, var(--sec-color, #38bdf8) 40%, transparent);
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  /* 캐릭터 카드 */
+  .char-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 520px) { .char-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+
+  .char-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+  .char-card:hover {
+    border-color: var(--role-color, var(--accent));
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px color-mix(in srgb, var(--role-color, #38bdf8) 22%, rgba(0,0,0,0.45));
+  }
+  .char-card:active { transform: scale(0.97); }
+  .char-card.selected {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.12), var(--panel-solid));
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 10px 20px rgba(251, 191, 36, 0.18);
+  }
+
+  .card-art-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+  }
+  .card-art-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(20, 27, 46, 0.98) 0%, rgba(20, 27, 46, 0.2) 34%, transparent 65%);
+    pointer-events: none;
+  }
+  .card-avatar { width: 100%; height: 100%; }
+  .card-badge-tl { position: absolute; top: 8px; left: 8px; z-index: 2; pointer-events: none; }
+  .card-badge-tr {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    pointer-events: none;
+    background: rgba(9, 13, 24, 0.72);
+    backdrop-filter: blur(6px);
+    padding: 2px 7px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.71rem;
+    font-weight: 800;
+  }
+  .card-selected-mark {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    z-index: 2;
+    pointer-events: none;
+    background: var(--gold);
+    color: #090d16;
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  }
+  .card-body {
+    flex: 1;
+    padding: 6px 10px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+  }
+  .card-name { font-weight: 800; font-size: 0.94rem; color: #fff; line-height: 1.25; }
+  .card-role { font-size: 0.71rem; color: var(--muted); font-weight: 600; }
+  .card-w-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .card-w-pill {
+    font-size: 0.67rem;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+    background: rgba(9, 13, 24, 0.65);
+    color: #cbd5e1;
+    border: 1px solid var(--border);
+    transition: 0.12s;
+  }
+  .card-w-pill:hover { border-color: var(--accent); color: #fff; }
+  .card-w-pill.active-w {
+    background: rgba(56, 189, 248, 0.2);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.6);
+  }
+
+  /* 팀원별 추천 */
+  .pool-players {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 860px) { .pool-players { grid-template-columns: 1fr; } }
+
+  .player-box {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 13px;
+    cursor: pointer;
+    transition: 0.18s ease;
+  }
+  .player-box.editing {
+    border-color: var(--accent);
+    background: rgba(24, 35, 62, 0.88);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  }
+  .player-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .player-num-badge {
+    font-size: 0.72rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: #090d16;
+    flex-shrink: 0;
+  }
+  .name-input-wrap { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
+  .player-name-input {
+    width: 100%;
+    min-width: 0 !important;
+    padding: 5px 26px 5px 10px !important;
+    font-size: 0.85rem !important;
+    font-weight: 700;
+    border-radius: 10px !important;
+  }
+  .name-clear-btn {
+    position: absolute;
+    right: 6px;
+    background: rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+    border: none;
+    border-radius: 50%;
+    width: 17px;
+    height: 17px;
+    font-size: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .name-clear-btn:hover { background: var(--red); color: #fff; }
+
+  .pool-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 28px; }
+  .pool-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: rgba(9, 13, 24, 0.6);
+    border: 1px solid var(--border);
+    padding: 3px 8px 3px 4px;
+    border-radius: 999px;
+  }
+  .pool-tag img { width: 21px; height: 21px; border-radius: 50%; object-fit: cover; }
+  .pool-tag-x {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.72rem;
+    padding: 0 2px;
+    line-height: 1;
+  }
+  .pool-tag-x:hover { color: var(--red); }
+
+  /* 추천/저장 카드 */
+  .rec-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .rec-card {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  }
+  .rec-portraits {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .rec-mini-box {
+    background: rgba(9, 13, 24, 0.55);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--role-color, var(--accent));
+    border-radius: 14px;
+    padding: 8px 5px;
+    text-align: center;
+  }
+  .mini-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 2px solid var(--role-color, var(--accent));
+    margin: 0 auto 5px;
+  }
+
+  .saved-memo {
+    background: rgba(9, 13, 24, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .empty-vault {
+    text-align: center;
+    padding: 46px 20px;
+    background: var(--panel);
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    color: var(--muted);
+  }
+
+  /* 모달 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 16, 0.72);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-box {
+    background: #141c30;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 22px;
+    width: 100%;
+    max-width: 460px;
+    padding: 22px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    animation: popIn 0.18s ease-out;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.95) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-box h3 { margin: 0 0 12px; font-size: 1.08rem; color: #fff; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label {
+    display: block;
+    font-size: 0.79rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-weight: 700;
+  }
+  .form-group input, .form-group textarea { width: 100%; }
+  .input-row { display: flex; gap: 6px; align-items: center; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  .api-hint {
+    font-size: 0.76rem;
+    color: var(--muted);
+    background: rgba(9, 13, 24, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 11px;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+  .api-status-msg {
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(9, 13, 24, 0.6);
+    border: 1px solid var(--border);
+  }
+
+  /* 토스트 */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(14px);
+    z-index: 200;
+    background: rgba(20, 28, 48, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">✨</div>
+    <h1>이터널 리턴 3인 조합</h1>
+  </div>
+
+  <div class="header-right">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('builder')">조합 짜기</button>
+      <button class="tab-btn" onclick="switchTab('pool')">팀원 추천</button>
+      <button class="tab-btn" onclick="switchTab('saved')">⭐ 저장함 <span class="count-pill" id="saved-count-badge">0</span></button>
+    </div>
+    <button class="icon-pill-btn" id="api-status-btn" onclick="openApiModal()" title="오픈 API 키 설정">
+      <span class="api-dot" id="api-dot"></span>
+      <span>🔑</span>
+      <span id="api-btn-label">API 키</span>
+    </button>
+    <button class="icon-pill-btn" id="global-refresh-btn" onclick="refreshAll(true)" title="새로고침 및 API 동기화">
+      <span class="spin-icon">🔄</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- 탭 1: 조합 짜기 -->
+  <section id="tab-builder">
+    <div class="squad-grid" id="squad-slots"></div>
+
+    <div class="action-bar">
+      <button class="btn primary" onclick="recommendThirdPick()">✨ 빈칸 채우기</button>
+      <button class="btn gold" onclick="rollBalancedRandom()">🎲 랜덤</button>
+      <button class="btn green" onclick="openSaveFromSimulator()">⭐ 저장</button>
+      <button class="btn" onclick="copySquadText()">📋 복사</button>
+      <button class="btn" onclick="copyShareLink()">🔗 공유</button>
+      <button class="btn" onclick="clearSquad()">🗑️ 비우기</button>
+    </div>
+
+    <div class="analysis-box" id="analysis-box"></div>
+
+    <div class="filter-panel">
+      <div class="filter-row">
+        <input type="text" id="search-input" placeholder="🔍 실험체·무기·역할 검색" oninput="renderCharGrid()" />
+        <div class="mode-switch">
+          <button class="mode-btn active" id="mode-group-btn" onclick="setViewMode('group')">역할별</button>
+          <button class="mode-btn" id="mode-char-btn" onclick="setViewMode('char')">실험체별</button>
+          <button class="mode-btn" id="mode-weapon-btn" onclick="setViewMode('weapon')">무기별</button>
+        </div>
+        <select id="sort-select" onchange="renderCharGrid()">
+          <option value="name">이름순</option>
+          <option value="wr">승률순</option>
+          <option value="tier">티어순</option>
+        </select>
+        <button class="btn" style="padding:7px 11px; font-size:0.8rem;" onclick="resetFilters()">초기화</button>
+      </div>
+      <div class="filter-row" id="role-filters"></div>
+    </div>
+
+    <div id="char-grid-container"></div>
+  </section>
+
+  <!-- 탭 2: 팀원 추천 -->
+  <section id="tab-pool" class="hidden">
+    <div class="pool-players" id="pool-players"></div>
+
+    <div class="action-bar">
+      <button class="btn primary" onclick="syncByOpenApi()">🔍 전적 불러오기</button>
+      <button class="btn" onclick="copyShareLink()">🔗 공유</button>
+      <button class="btn" onclick="clearCurrentPlayerPool()">🗑️ 현재 팀원 비우기</button>
+    </div>
+
+    <div id="pool-results"></div>
+
+    <div class="filter-panel" style="margin-top:18px;">
+      <div class="filter-row">
+        <input type="text" id="pool-search" placeholder="🔍 실험체·무기 검색" oninput="renderPoolCharGrid()" />
+      </div>
+      <div class="filter-row" id="pool-role-filters"></div>
+    </div>
+    <div class="char-grid" id="pool-char-grid"></div>
+  </section>
+
+  <!-- 탭 3: 저장함 -->
+  <section id="tab-saved" class="hidden">
+    <div class="filter-panel">
+      <div class="filter-row">
+        <input type="text" id="saved-search" placeholder="🔍 저장한 이름·메모·실험체 검색" oninput="renderSavedList()" />
+        <button class="btn" onclick="exportSavedJson()">내보내기</button>
+        <button class="btn" onclick="openImportModal()">가져오기</button>
+      </div>
+    </div>
+    <div id="saved-list-container"></div>
+  </section>
+</main>
+
+<!-- 오픈 API 키 모달 -->
+<div id="api-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeApiModal()">
+  <div class="modal-box">
+    <h3>🔑 오픈 API 키 설정</h3>
+    <div class="api-hint">
+      이터널 리턴 개발자 포털(<b>developer.eternalreturn.io</b>)에서 발급받은 <b>x-api-key</b>를 입력하면 팀원 닉네임으로 모스트 실험체를 불러올 수 있어요. (키는 내 브라우저에만 저장됩니다)
+    </div>
+    <div class="form-group">
+      <label>API 키 (x-api-key)</label>
+      <div class="input-row">
+        <input type="password" id="api-key-input" placeholder="여기에 API 키 붙여넣기" autocomplete="off" />
+        <button type="button" class="btn" style="padding:8px 10px;" onclick="toggleApiKeyVisibility()" id="api-eye-btn">👁️</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>CORS 프록시 URL (선택 · 로컬 파일 실행 시 필요할 때만 입력)</label>
+      <input type="text" id="api-proxy-input" placeholder="비워두면 직접 호출 (예: https://my-proxy.workers.dev/?url=)" />
+    </div>
+    <div id="api-test-result" class="api-status-msg hidden"></div>
+    <div class="modal-actions" style="justify-content:space-between;">
+      <button class="btn danger" onclick="clearApiKey()">키 삭제</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="testApiKey()">연결 테스트</button>
+        <button class="btn primary" onclick="saveApiSettings()">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 저장 / 수정 모달 -->
+<div id="save-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSaveModal()">
+  <div class="modal-box">
+    <h3 id="modal-title">⭐ 조합 저장</h3>
+    <div id="modal-team-preview" style="display:flex; gap:8px; margin-bottom:12px;"></div>
+    <div class="form-group">
+      <label>이름</label>
+      <input type="text" id="save-name-input" placeholder="예: 우리팀 주력" onkeydown="if(event.key==='Enter') confirmSaveSquad()" />
+    </div>
+    <div class="form-group">
+      <label>메모 (선택)</label>
+      <textarea id="save-memo-input" rows="3" placeholder="루트 번호나 한타 팁 등"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeSaveModal()">취소</button>
+      <button class="btn primary" onclick="confirmSaveSquad()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 가져오기 모달 -->
+<div id="import-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeImportModal()">
+  <div class="modal-box">
+    <h3>📥 조합 가져오기</h3>
+    <div class="form-group">
+      <label>[내보내기]로 복사한 내용을 붙여넣으세요.</label>
+      <textarea id="import-json-input" rows="5"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeImportModal()">취소</button>
+      <button class="btn primary" onclick="confirmImportJson()">불러오기</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const CDN_VERSIONS = ["13.4.0", "13.3.0"];
+const ER_API_BASE = "https://open-api.bser.io";
+
+const ROLE_META = {
+  "전체":     { color: "#38bdf8", icon: "🌐", cls: "" },
+  "탱커":     { color: "#60a5fa", icon: "🛡️", cls: "tank" },
+  "서폿":     { color: "#34d399", icon: "💚", cls: "support" },
+  "전사":     { color: "#fb923c", icon: "⚔️", cls: "warrior" },
+  "암살자":   { color: "#f472b6", icon: "🗡️", cls: "assassin" },
+  "스킬딜러": { color: "#c084fc", icon: "✨", cls: "mage" },
+  "원딜":     { color: "#fbbf24", icon: "🏹", cls: "adc" }
+};
+const PLAYER_COLORS = ["#38bdf8", "#f472b6", "#34d399"];
+const ROLES = Object.keys(ROLE_META);
+const GROUP_ORDER = ["탱커", "서폿", "전사", "암살자", "스킬딜러", "원딜"];
+
+function wb(w, r, rng, dmg, engS, cc, peel, wr, tier, lowSample = false) {
+  return { w, r, rng, dmg, engS, cc, peel, wr, tier, lowSample };
+}
+
+const CHARS = [
+  {n:"가넷", codes:["Garnet"], wList:[ wb("방망이",["탱커","전사"],"근접","스킬",3,3,2, 14.9,"A") ]},
+  {n:"나딘", codes:["Nadine"], wList:[
+    wb("석궁",["원딜"],"원거리","평타",1,1,1, 15.2,"A"),
+    wb("활",["원딜","스킬딜러"],"원거리","스킬",1,1,1, 13.2,"B")
+  ]},
+  {n:"나타폰", codes:["Nathapon"], wList:[ wb("카메라",["스킬딜러"],"원거리","스킬",1,2,1, 15.8,"S") ]},
+  {n:"니아", codes:["Niah","NiaH","Nia"], wList:[ wb("권총",["스킬딜러"],"원거리","스킬",2,2,1, 13.6,"A") ]},
+  {n:"니키", codes:["Nicky"], wList:[ wb("글러브",["전사"],"근접","스킬",3,3,2, 14.0,"A") ]},
+  {n:"다니엘", codes:["Daniel"], wList:[ wb("단검",["암살자"],"근접","평타",2,1,1, 15.2,"S") ]},
+  {n:"다르코", codes:["Darko"], wList:[ wb("방망이",["전사"],"근접","평타",3,2,2, 13.9,"B") ]},
+  {n:"데비&마를렌", codes:["Debimarlene","DebiMarlene","Debi_Marlene","DebiAndMarlene","Debi"], wList:[ wb("양손검",["전사"],"근접","평타",2,2,1, 12.3,"S") ]},
+  {n:"띠아", codes:["Tia"], wList:[ wb("방망이",["스킬딜러"],"원거리","스킬",1,3,2, 23.8,"S") ]},
+  {n:"라우라", codes:["Laura"], wList:[ wb("채찍",["전사","암살자"],"근접","스킬",2,2,1, 13.7,"A") ]},
+  {n:"레녹스", codes:["Lenox"], wList:[ wb("채찍",["탱커"],"근접","탱·서폿",2,3,3, 13.2,"B") ]},
+  {n:"레니", codes:["Leni"], wList:[ wb("권총",["서폿"],"원거리","탱·서폿",1,2,3, 13.4,"A") ]},
+  {n:"레온", codes:["Leon"], wList:[
+    wb("글러브",["전사"],"근접","스킬",2,2,2, 15.3,"S"),
+    wb("톤파",["전사","서폿"],"근접","탱·서폿",2,2,3, 11.4,"C", true)
+  ]},
+  {n:"로지", codes:["Rozzi"], wList:[ wb("권총",["원딜"],"원거리","평타",1,1,1, 12.6,"B") ]},
+  {n:"루치아", codes:["Lucia"], wList:[ wb("저격총",["스킬딜러"],"원거리","스킬",1,1,1, 13.5,"A") ]},
+  {n:"루크", codes:["Luke"], wList:[ wb("방망이",["전사"],"근접","평타",2,1,1, 13.1,"B") ]},
+  {n:"르노어", codes:["Lenore"], wList:[ wb("기타",["스킬딜러"],"원거리","스킬",1,3,2, 17.6,"A") ]},
+  {n:"리 다이린", codes:["Lidailin","LiDailin","Li_Dailin"], wList:[
+    wb("쌍절곤",["전사"],"근접","평타",2,2,1, 13.9,"S"),
+    wb("글러브",["전사"],"근접","평타",2,2,1, 12.8,"B")
+  ]},
+  {n:"리오", codes:["Rio"], wList:[ wb("활",["원딜"],"원거리","평타",1,1,1, 13.7,"A") ]},
+  {n:"마르티나", codes:["Martina"], wList:[ wb("카메라",["원딜"],"원거리","평타",1,1,1, 13.3,"B") ]},
+  {n:"마이", codes:["Mai"], wList:[ wb("채찍",["탱커","서폿"],"근접","탱·서폿",3,3,3, 14.2,"A") ]},
+  {n:"마커스", codes:["Markus"], wList:[
+    wb("도끼",["전사","탱커"],"근접","탱·서폿",3,3,2, 17.4,"A"),
+    wb("망치",["탱커","전사"],"근접","탱·서폿",3,3,2, 12.2,"C", true)
+  ]},
+  {n:"매그너스", codes:["Magnus"], wList:[
+    wb("망치",["탱커","전사"],"근접","스킬",3,2,2, 14.2,"A"),
+    wb("방망이",["전사"],"근접","평타",2,2,1, 13.0,"B")
+  ]},
+  {n:"메이사", codes:["Meissa","MeiSa","Meysa"], wList:[ wb("활",["원딜"],"원거리","평타",1,1,1, 11.8,"C") ]},
+  {n:"미르카", codes:["Mirka","MirKa"], wList:[ wb("망치",["탱커","전사"],"근접","탱·서폿",3,3,2, 13.6,"A") ]},
+  {n:"바냐", codes:["Vanya"], wList:[ wb("아르카나",["스킬딜러","전사"],"근접","스킬",2,2,1, 13.9,"A") ]},
+  {n:"바바라", codes:["Barbara"], wList:[ wb("권총",["스킬딜러"],"원거리","스킬",1,2,2, 13.8,"A") ]},
+  {n:"버니스", codes:["Bernice"], wList:[ wb("저격총",["원딜"],"원거리","평타",1,2,1, 16.1,"S") ]},
+  {n:"블레어", codes:["Blair"], wList:[ wb("쌍검",["전사"],"근접","평타",2,1,1, 13.5,"A") ]},
+  {n:"비앙카", codes:["Bianca"], wList:[ wb("아르카나",["스킬딜러"],"원거리","스킬",2,2,1, 13.8,"A") ]},
+  {n:"비형", codes:["Bihyung","BiHyung","Bihyeong","BiHyeong"], wList:[ wb("방망이",["전사"],"근접","평타",2,2,1, 15.0,"S") ]},
+  {n:"샬럿", codes:["Charlotte"], wList:[ wb("아르카나",["서폿"],"원거리","탱·서폿",1,2,3, 13.3,"A") ]},
+  {n:"세레스", codes:["Seres","Ceres"], wList:[ wb("양손검",["탱커","서폿"],"근접","탱·서폿",2,3,3, 14.8,"A") ]},
+  {n:"셀린", codes:["Celine"], wList:[ wb("투척",["스킬딜러"],"원거리","스킬",1,2,1, 13.5,"A") ]},
+  {n:"쇼우", codes:["Xiukai","XiuKai"], wList:[
+    wb("단검",["탱커","전사"],"근접","스킬",2,2,2, 15.7,"S"),
+    wb("창",["탱커","전사"],"근접","탱·서폿",2,2,2, 12.1,"C", true)
+  ]},
+  {n:"쇼이치", codes:["Shoichi"], wList:[ wb("단검",["암살자"],"근접","스킬",2,1,1, 13.8,"A") ]},
+  {n:"수아", codes:["Sua","SuA"], wList:[
+    wb("방망이",["전사","스킬딜러"],"근접","스킬",2,2,2, 14.6,"B"),
+    wb("망치",["전사","스킬딜러"],"근접","스킬",2,2,2, 12.6,"C", true)
+  ]},
+  {n:"슈린", codes:["Xuelin","XueLin","Shulin","Sulin"], wList:[ wb("레이피어",["전사","암살자"],"근접","평타",2,1,1, 13.4,"A") ]},
+  {n:"시셀라", codes:["Sissela"], wList:[
+    wb("투척",["스킬딜러"],"원거리","스킬",1,2,1, 14.5,"S"),
+    wb("암기",["스킬딜러"],"원거리","스킬",1,2,1, 13.8,"A")
+  ]},
+  {n:"실비아", codes:["Silvia"], wList:[ wb("권총",["스킬딜러","전사"],"근접","스킬",2,2,1, 14.7,"S") ]},
+  {n:"아델라", codes:["Adela"], wList:[
+    wb("레이피어",["스킬딜러"],"원거리","스킬",1,2,1, 13.5,"A"),
+    wb("방망이",["스킬딜러"],"원거리","스킬",1,2,1, 12.3,"C", true)
+  ]},
+  {n:"아드리아나", codes:["Adriana"], wList:[ wb("투척",["스킬딜러"],"원거리","스킬",1,2,2, 13.4,"A") ]},
+  {n:"아디나", codes:["Adina"], wList:[ wb("아르카나",["스킬딜러","서폿"],"원거리","스킬",1,2,3, 17.5,"S") ]},
+  {n:"아르다", codes:["Arda"], wList:[ wb("아르카나",["스킬딜러","서폿"],"원거리","스킬",2,2,3, 13.6,"A") ]},
+  {n:"아비게일", codes:["Abigail"], wList:[ wb("도끼",["전사","암살자"],"근접","스킬",2,1,1, 14.6,"S") ]},
+  {n:"아야", codes:["Aya"], wList:[
+    wb("저격총",["스킬딜러"],"원거리","스킬",1,1,1, 17.2,"S"),
+    wb("권총",["스킬딜러"],"원거리","스킬",1,1,1, 14.1,"A"),
+    wb("돌격소총",["원딜"],"원거리","평타",1,1,1, 12.4,"C")
+  ]},
+  {n:"아이솔", codes:["Isol"], wList:[
+    wb("권총",["스킬딜러"],"원거리","스킬",1,2,1, 15.5,"S"),
+    wb("돌격소총",["원딜"],"원거리","평타",1,2,1, 14.9,"S")
+  ]},
+  {n:"아이작", codes:["Isaac"], wList:[ wb("톤파",["전사"],"근접","평타",2,2,1, 16.1,"S") ]},
+  {n:"알렉스", codes:["Alex"], wList:[
+    wb("톤파",["전사","암살자"],"근접","혼합",2,2,1, 16.2,"S"),
+    wb("양손검",["전사","암살자"],"근접","혼합",2,2,1, 13.5,"B", true),
+    wb("암기",["전사","암살자"],"원거리","혼합",2,2,1, 13.2,"B", true),
+    wb("권총",["전사","암살자"],"원거리","혼합",2,2,1, 13.0,"C", true)
+  ]},
+  {n:"알론소", codes:["Alonso"], wList:[ wb("글러브",["탱커"],"근접","탱·서폿",3,3,3, 13.4,"A") ]},
+  {n:"얀", codes:["Jan"], wList:[
+    wb("글러브",["전사"],"근접","스킬",3,3,2, 13.6,"A"),
+    wb("톤파",["전사"],"근접","스킬",3,3,2, 12.4,"C", true)
+  ]},
+  {n:"에스텔", codes:["Estelle"], wList:[ wb("도끼",["탱커"],"근접","탱·서폿",3,3,3, 14.1,"S") ]},
+  {n:"에이든", codes:["Aiden"], wList:[ wb("양손검",["전사","암살자"],"근접","평타",2,1,1, 14.6,"S") ]},
+  {n:"에키온", codes:["Echion"], wList:[ wb("VF의수",["전사","암살자"],"근접","평타",2,2,1, 13.7,"A") ]},
+  {n:"엘레나", codes:["Elena"], wList:[ wb("레이피어",["탱커","전사"],"근접","스킬",3,3,2, 14.1,"A") ]},
+  {n:"엠마", codes:["Emma"], wList:[
+    wb("암기",["스킬딜러"],"원거리","스킬",1,2,2, 18.8,"S"),
+    wb("아르카나",["스킬딜러"],"원거리","스킬",1,2,2, 13.2,"B")
+  ]},
+  {n:"요한", codes:["Johann"], wList:[ wb("아르카나",["서폿"],"원거리","탱·서폿",1,2,3, 13.5,"A") ]},
+  {n:"윌리엄", codes:["William"], wList:[ wb("투척",["원딜"],"원거리","평타",1,1,1, 13.6,"A") ]},
+  {n:"유민", codes:["YuMin","Yumin","Youmin","YooMin","Yoomin"], wList:[ wb("아르카나",["스킬딜러"],"원거리","스킬",1,2,1, 13.9,"A") ]},
+  {n:"유스티나", codes:["Justyna"], wList:[ wb("석궁",["스킬딜러"],"원거리","스킬",1,1,1, 17.3,"B") ]},
+  {n:"유키", codes:["Yuki"], wList:[
+    wb("쌍검",["전사"],"근접","평타",2,2,2, 14.7,"S"),
+    wb("양손검",["전사"],"근접","평타",2,2,2, 13.9,"A")
+  ]},
+  {n:"이렘", codes:["Irem"], wList:[ wb("투척",["스킬딜러","암살자"],"원거리","스킬",2,2,1, 13.8,"A") ]},
+  {n:"이바", codes:["Eva"], wList:[ wb("투척",["스킬딜러"],"원거리","스킬",1,1,1, 13.4,"A") ]},
+  {n:"이슈트반", codes:["Istvan","István"], wList:[ wb("창",["전사"],"근접","평타",2,2,1, 13.3,"B") ]},
+  {n:"이안", codes:["Lyanh","LyAnh","Ly_Anh"], wList:[ wb("단검",["전사"],"근접","평타",2,2,1, 15.3,"S") ]},
+  {n:"일레븐", codes:["Eleven"], wList:[ wb("망치",["탱커"],"근접","탱·서폿",3,3,3, 15.9,"A") ]},
+  {n:"자히르", codes:["Zahir"], wList:[
+    wb("투척",["스킬딜러"],"원거리","스킬",1,2,1, 16.9,"S"),
+    wb("암기",["스킬딜러"],"원거리","스킬",1,2,1, 12.8,"C", true)
+  ]},
+  {n:"재키", codes:["Jackie"], wList:[
+    wb("도끼",["전사","암살자"],"근접","평타",2,1,1, 17.9,"S"),
+    wb("단검",["암살자","전사"],"근접","평타",2,1,1, 14.1,"A"),
+    wb("쌍검",["전사","암살자"],"근접","평타",2,1,1, 13.7,"B"),
+    wb("양손검",["전사","암살자"],"근접","평타",2,1,1, 13.3,"B")
+  ]},
+  {n:"제니", codes:["Jenny"], wList:[ wb("권총",["스킬딜러","원딜"],"원거리","스킬",1,1,1, 13.4,"A") ]},
+  {n:"츠바메", codes:["Tsubame"], wList:[ wb("암기",["원딜"],"원거리","평타",1,1,1, 14.2,"A") ]},
+  {n:"카밀로", codes:["Camilo"], wList:[
+    wb("쌍검",["전사"],"근접","평타",2,2,1, 15.2,"S"),
+    wb("레이피어",["전사"],"근접","평타",2,2,1, 12.1,"C", true)
+  ]},
+  {n:"카티야", codes:["Katja"], wList:[ wb("저격총",["원딜"],"원거리","평타",1,1,1, 13.5,"A") ]},
+  {n:"칼라", codes:["Karla"], wList:[ wb("석궁",["스킬딜러"],"원거리","스킬",1,2,1, 14.1,"A") ]},
+  {n:"캐시", codes:["Cathy"], wList:[
+    wb("쌍검",["전사","암살자"],"근접","스킬",2,2,1, 14.4,"S"),
+    wb("단검",["암살자","전사"],"근접","스킬",2,2,1, 13.0,"A")
+  ]},
+  {n:"케네스", codes:["Kenneth"], wList:[ wb("도끼",["전사"],"근접","평타",2,2,1, 13.6,"A") ]},
+  {n:"코렐라인", codes:["Coraline"], wList:[ wb("아르카나",["스킬딜러"],"원거리","스킬",1,2,2, 12.1,"C") ]},
+  {n:"크레이버", codes:["Craver"], wList:[ wb("권총",["스킬딜러","원딜"],"원거리","혼합",1,1,1, 11.1,"C") ]},
+  {n:"클로에", codes:["Chloe"], wList:[ wb("암기",["원딜"],"원거리","평타",1,2,2, 16.4,"S") ]},
+  {n:"키아라", codes:["Chiara"], wList:[ wb("레이피어",["전사","스킬딜러"],"근접","스킬",2,2,1, 16.1,"S") ]},
+  {n:"타지아", codes:["Tazia"], wList:[ wb("암기",["스킬딜러"],"원거리","스킬",1,2,1, 16.8,"A") ]},
+  {n:"테오도르", codes:["Theodore"], wList:[ wb("저격총",["원딜","서폿"],"원거리","평타",1,2,3, 14.2,"A") ]},
+  {n:"펜리르", codes:["Fenrir"], wList:[ wb("글러브",["전사"],"근접","평타",2,2,1, 13.9,"A") ]},
+  {n:"펠릭스", codes:["Felix"], wList:[ wb("창",["전사"],"근접","평타",2,2,1, 13.3,"B") ]},
+  {n:"프리야", codes:["Priya"], wList:[ wb("기타",["서폿","스킬딜러"],"원거리","스킬",1,3,3, 13.5,"A") ]},
+  {n:"피오라", codes:["Fiora"], wList:[
+    wb("창",["전사","스킬딜러"],"근접","스킬",2,2,1, 13.7,"A"),
+    wb("레이피어",["전사","스킬딜러"],"근접","스킬",2,2,1, 13.4,"A"),
+    wb("양손검",["전사","스킬딜러"],"근접","스킬",2,2,1, 12.7,"C", true)
+  ]},
+  {n:"피올로", codes:["Piolo"], wList:[ wb("쌍절곤",["전사","암살자"],"근접","스킬",2,2,1, 14.4,"S") ]},
+  {n:"하트", codes:["Hart"], wList:[ wb("기타",["원딜","서폿"],"원거리","평타",1,1,2, 14.5,"B") ]},
+  {n:"헤이즈", codes:["Haze"], wList:[ wb("돌격소총",["스킬딜러"],"원거리","스킬",1,2,1, 13.6,"A") ]},
+  {n:"헨리", codes:["Henry"], wList:[ wb("암기",["스킬딜러"],"원거리","스킬",2,2,2, 15.5,"B") ]},
+  {n:"현우", codes:["Hyunwoo","HyunWoo"], wList:[
+    wb("톤파",["전사"],"근접","스킬",2,2,2, 13.5,"A"),
+    wb("글러브",["전사","탱커"],"근접","평타",3,2,2, 12.9,"B")
+  ]},
+  {n:"혜진", codes:["Hyejin","HyeJin"], wList:[
+    wb("암기",["스킬딜러"],"원거리","스킬",1,2,1, 15.9,"A"),
+    wb("활",["스킬딜러"],"원거리","스킬",1,2,1, 13.1,"B")
+  ]},
+  {n:"히스이", codes:["Hisui"], wList:[ wb("양손검",["전사"],"근접","평타",2,1,1, 13.9,"A") ]}
+];
+
+const ALL_BUILDS = [];
+CHARS.forEach(ch => ch.wList.forEach(wbObj => ALL_BUILDS.push({ n: ch.n, codes: ch.codes, ...wbObj, key: `${ch.n}|${wbObj.w}` })));
+
+let squad = [null, null, null];
+let activeSlot = 0;
+let activeTab = "builder";
+let selectedRole = "전체";
+let viewMode = "group";
+
+let poolRoleFilter = "전체";
+let lastPoolRecs = [];
+let teamPools = [];
+let teamNames = ["", "", ""];
+let editingPlayerIdx = 0;
+let savedSquads = [];
+let pendingSaveTeam = [];
+let editingSavedId = null;
+let toastTimer = null;
+
+// 오픈 API 상태 & 캐시
+let erApiKey = "";
+let erApiProxy = "";
+let cachedSeasonId = null;
+let cachedCharMap = null; // code -> CHARS item
+
+const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("er_squad_live") : null;
+if (syncChannel) syncChannel.onmessage = () => refreshAll(false, false);
+function notifyOtherTabs() { if (syncChannel) syncChannel.postMessage({ ts: Date.now() }); }
+
+function safeJsonParse(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch { return fallback; }
+}
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+}
+function esc(str) {
+  return String(str || "").replace(/[&<>"']/g, s => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[s]));
+}
+function normSearch(str) {
+  return String(str || "").replace(/[\s&_\-.]+/g, "").toLowerCase();
+}
+function getChar(name) { return CHARS.find(c => c.n === name); }
+function findCharByCode(codeStr) {
+  const target = normSearch(codeStr);
+  return CHARS.find(c => c.codes.some(code => normSearch(code) === target) || normSearch(c.n) === target);
+}
+
+function normalizePick(item) {
+  if (!item) return null;
+  if (typeof item === "string") {
+    const [name, weapon] = item.split("|");
+    const ch = getChar(name);
+    if (!ch) return null;
+    const wObj = ch.wList.find(x => x.w === weapon) || ch.wList[0];
+    return { name: ch.n, weapon: wObj.w };
+  }
+  const ch = getChar(item.name);
+  if (!ch) return null;
+  const wObj = ch.wList.find(x => x.w === item.weapon) || ch.wList[0];
+  return { name: ch.n, weapon: wObj.w };
+}
+function getBuild(pick) {
+  const np = normalizePick(pick);
+  if (!np) return null;
+  const ch = getChar(np.name);
+  const wObj = ch.wList.find(x => x.w === np.weapon) || ch.wList[0];
+  return { n: ch.n, codes: ch.codes, ...wObj, key: `${ch.n}|${wObj.w}` };
+}
+
+function applyUrlHashIfPresent() {
+  if (!location.hash.startsWith("#s=")) return false;
+  try {
+    const b64 = decodeURIComponent(location.hash.slice(3));
+    const json = decodeURIComponent(escape(atob(b64)));
+    const state = JSON.parse(json);
+    if (Array.isArray(state.names)) localStorage.setItem("er_team_names", JSON.stringify(state.names.slice(0, 3)));
+    if (Array.isArray(state.pools)) localStorage.setItem("er_team_pools", JSON.stringify(state.pools.slice(0, 3)));
+    if (Array.isArray(state.squad)) localStorage.setItem("er_current_squad", JSON.stringify(state.squad.slice(0, 3)));
+    history.replaceState(null, "", location.pathname + location.search);
+    return true;
+  } catch { return false; }
+}
+
+function copyShareLink() {
+  const payload = { squad, names: teamNames, pools: teamPools };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  const base = location.href.split("#")[0];
+  copyTextSafe(`${base}#s=${encodeURIComponent(b64)}`, "🔗 공유 링크를 복사했어요!");
+}
+
+function loadFromStorage() {
+  applyUrlHashIfPresent();
+
+  erApiKey = localStorage.getItem("er_open_api_key") || "";
+  erApiProxy = localStorage.getItem("er_open_api_proxy") || "";
+  updateApiButtonUi();
+
+  const rawSquad = safeJsonParse("er_current_squad", [null, null, null]);
+  squad = [0, 1, 2].map(i => normalizePick(rawSquad[i]));
+  const firstEmpty = squad.findIndex(s => s === null);
+  activeSlot = firstEmpty !== -1 ? firstEmpty : 0;
+
+  const savedTab = localStorage.getItem("er_active_tab");
+  if (["builder", "pool", "saved"].includes(savedTab)) activeTab = savedTab;
+
+  const rawPools = safeJsonParse("er_team_pools", [
+    ["에스텔|도끼", "레녹스|채찍", "마이|채찍"],
+    ["히스이|양손검", "에이든|양손검", "쇼우|단검"],
+    ["리오|활", "아야|저격총", "샬럿|아르카나"]
+  ]);
+  teamPools = [0, 1, 2].map(i => (Array.isArray(rawPools[i]) ? rawPools[i] : [])
+    .map(item => { const b = getBuild(item); return b ? b.key : null; }).filter(Boolean));
+
+  const rawNames = safeJsonParse("er_team_names", ["", "", ""]);
+  teamNames = [0, 1, 2].map(i => typeof rawNames[i] === "string" ? rawNames[i] : "");
+
+  const rawSaved = safeJsonParse("er_saved_squads", []);
+  savedSquads = rawSaved.filter(s => s && Array.isArray(s.team) && s.team.map(normalizePick).filter(Boolean).length === 3);
+  document.getElementById("saved-count-badge").textContent = savedSquads.length;
+}
+
+function saveSquadState() { localStorage.setItem("er_current_squad", JSON.stringify(squad)); notifyOtherTabs(); }
+function savePools() { localStorage.setItem("er_team_pools", JSON.stringify(teamPools)); notifyOtherTabs(); }
+function saveNames() { localStorage.setItem("er_team_names", JSON.stringify(teamNames)); notifyOtherTabs(); }
+function persistSavedSquads() {
+  localStorage.setItem("er_saved_squads", JSON.stringify(savedSquads));
+  document.getElementById("saved-count-badge").textContent = savedSquads.length;
+  notifyOtherTabs();
+}
+function getPlayerLabel(idx) {
+  const nm = (teamNames[idx] || "").trim();
+  return nm || `${idx + 1}P`;
+}
+function mainRoleColor(build) { return ROLE_META[build.r[0]].color; }
+function wrClass(wr) { return wr >= 14.5 ? "wr-high" : wr >= 13.0 ? "wr-mid" : "wr-low"; }
+
+function getAssetCandidates(ch) {
+  const urls = [];
+  CDN_VERSIONS.forEach(ver => ch.codes.forEach(c => urls.push(`https://cdn.dak.gg/assets/er/game-assets/${ver}/CharProfile_${c}_S000.png`)));
+  ch.codes.forEach(c => urls.push(`https://cdn.dak.gg/assets/er/game-assets/13.4.0/CharCommunity_${c}_S000.png`));
+  const wikiName = ch.n === "데비&마를렌" ? "Debi_%26_Marlene"
+    : ch.n === "리 다이린" ? "Li_Dailin"
+    : ch.n === "이안" ? "Ly_Anh"
+    : ch.n === "유민" ? "Yumin"
+    : ch.codes[0];
+  urls.push(`https://eternalreturn.fandom.com/wiki/Special:FilePath/${wikiName}_Mini.png?width=140`);
+  return [...new Set(urls)];
+}
+
+function handleImgError(imgEl) {
+  const list = (imgEl.dataset.fallbacks || "").split("|").filter(Boolean);
+  const idx = parseInt(imgEl.dataset.idx || "0", 10) + 1;
+  if (idx < list.length) { imgEl.dataset.idx = idx; imgEl.src = list[idx]; }
+  else { imgEl.parentElement.classList.add("broken"); }
+}
+
+function avatarHtml(build, sizeMode = "Mini", extraClass = "") {
+  const urls = getAssetCandidates(build);
+  const color = mainRoleColor(build);
+  const svgSize = sizeMode === "Card" ? 54 : sizeMode === "Large" ? 38 : 24;
+  const textSize = sizeMode === "Card" ? "0.9rem" : sizeMode === "Large" ? "0.82rem" : "0.65rem";
+  return `
+    <div class="avatar-wrap ${extraClass}" style="--role-color:${color}">
+      <img src="${urls[0]}" alt="${esc(build.n)}" loading="lazy" referrerpolicy="no-referrer"
+           data-idx="0" data-fallbacks="${urls.join("|")}" onerror="handleImgError(this)" />
+      <div class="avatar-fallback">
+        <svg viewBox="0 0 64 64" width="${svgSize}" height="${svgSize}" style="margin-bottom:3px; opacity:0.9; flex-shrink:0;">
+          <circle cx="32" cy="22" r="11" fill="${color}" />
+          <path d="M14 54 C14 40, 50 40, 50 54 Z" fill="${color}" opacity="0.85" />
+        </svg>
+        <span style="font-size:${textSize}; line-height:1.1; color:#fff;">${esc(build.n)}</span>
+      </div>
+    </div>
+  `;
+}
+
+// ---------- 오픈 API 설정 & 조회 ----------
+function updateApiButtonUi() {
+  const dot = document.getElementById("api-dot");
+  const label = document.getElementById("api-btn-label");
+  if (erApiKey.trim()) {
+    dot.classList.add("connected");
+    label.textContent = "API 연결됨";
+  } else {
+    dot.classList.remove("connected");
+    label.textContent = "API 키";
+  }
+}
+
+function openApiModal() {
+  document.getElementById("api-key-input").value = erApiKey;
+  document.getElementById("api-key-input").type = "password";
+  document.getElementById("api-eye-btn").textContent = "👁️";
+  document.getElementById("api-proxy-input").value = erApiProxy;
+  const statusEl = document.getElementById("api-test-result");
+  statusEl.classList.add("hidden");
+  document.getElementById("api-modal").classList.remove("hidden");
+}
+function closeApiModal() { document.getElementById("api-modal").classList.add("hidden"); }
+
+function toggleApiKeyVisibility() {
+  const inp = document.getElementById("api-key-input");
+  const btn = document.getElementById("api-eye-btn");
+  if (inp.type === "password") { inp.type = "text"; btn.textContent = "🙈"; }
+  else { inp.type = "password"; btn.textContent = "👁️"; }
+}
+
+function saveApiSettings() {
+  erApiKey = document.getElementById("api-key-input").value.trim();
+  erApiProxy = document.getElementById("api-proxy-input").value.trim();
+  localStorage.setItem("er_open_api_key", erApiKey);
+  localStorage.setItem("er_open_api_proxy", erApiProxy);
+  cachedSeasonId = null;
+  updateApiButtonUi();
+  closeApiModal();
+  showToast(erApiKey ? "🔑 API 키가 저장되었어요!" : "API 설정이 비워졌어요.");
+}
+
+function clearApiKey() {
+  erApiKey = "";
+  erApiProxy = "";
+  localStorage.removeItem("er_open_api_key");
+  localStorage.removeItem("er_open_api_proxy");
+  document.getElementById("api-key-input").value = "";
+  document.getElementById("api-proxy-input").value = "";
+  document.getElementById("api-test-result").classList.add("hidden");
+  updateApiButtonUi();
+  showToast("🔑 API 키를 삭제했어요.");
+}
+
+function buildApiUrl(path) {
+  const target = `${ER_API_BASE}${path}`;
+  if (!erApiProxy.trim()) return target;
+  return erApiProxy.includes("{url}")
+    ? erApiProxy.replace("{url}", encodeURIComponent(target))
+    : `${erApiProxy}${encodeURIComponent(target)}`;
+}
+
+async function erApiFetch(path, customKey = null) {
+  const key = (customKey !== null ? customKey : erApiKey).trim();
+  if (!key) throw new Error("NO_KEY");
+
+  const proxyInput = document.getElementById("api-proxy-input");
+  const activeProxy = (customKey !== null && proxyInput) ? proxyInput.value.trim() : erApiProxy.trim();
+  const rawUrl = `${ER_API_BASE}${path}`;
+  const url = activeProxy
+    ? (activeProxy.includes("{url}") ? activeProxy.replace("{url}", encodeURIComponent(rawUrl)) : `${activeProxy}${encodeURIComponent(rawUrl)}`)
+    : rawUrl;
+
+  const resp = await fetch(url, {
+    headers: { "x-api-key": key, "Accept": "application/json" }
+  });
+  if (resp.status === 401 || resp.status === 403) throw new Error("INVALID_KEY");
+  if (resp.status === 429) throw new Error("RATE_LIMIT");
+  if (!resp.ok) throw new Error(`HTTP_${resp.status}`);
+  const body = await resp.json();
+  if (body && typeof body.code === "number" && body.code !== 200) {
+    throw new Error(body.message || `API_${body.code}`);
+  }
+  return body;
+}
+
+async function testApiKey() {
+  const testKey = document.getElementById("api-key-input").value.trim();
+  const box = document.getElementById("api-test-result");
+  box.classList.remove("hidden");
+  if (!testKey) {
+    box.style.color = "#fda4af";
+    box.textContent = "⚠️ 먼저 API 키를 입력해 주세요.";
+    return;
+  }
+  box.style.color = "#7dd3fc";
+  box.textContent = "⏳ 연결 확인 중...";
+  try {
+    const res = await erApiFetch("/v2/data/Season", testKey);
+    const seasons = Array.isArray(res.data) ? res.data : [];
+    const cur = seasons.find(s => s.isCurrent === 1 || s.isCurrent === true) || seasons[seasons.length - 1];
+    box.style.color = "#6ee7b7";
+    box.textContent = `✅ 연결 성공! ${cur ? `(현재 시즌: ${cur.seasonName || cur.seasonID})` : ""}`;
+  } catch (err) {
+    box.style.color = "#fda4af";
+    if (err.message === "INVALID_KEY") box.textContent = "❌ 유효하지 않거나 권한이 없는 API 키입니다.";
+    else if (err.message === "RATE_LIMIT") box.textContent = "⏳ 요청 한도를 초과했어요. 잠시 후 다시 시도해 주세요.";
+    else box.textContent = "⚠️ 브라우저 CORS 차단 또는 네트워크 오류입니다. 로컬 서버 또는 프록시 URL을 확인해 주세요.";
+  }
+}
+
+async function ensureMetaCache() {
+  if (!cachedSeasonId) {
+    const sRes = await erApiFetch("/v2/data/Season");
+    const list = Array.isArray(sRes.data) ? sRes.data : [];
+    const cur = list.find(s => s.isCurrent === 1 || s.isCurrent === true) || list[list.length - 1];
+    cachedSeasonId = cur ? cur.seasonID : 1;
+  }
+  if (!cachedCharMap) {
+    const cRes = await erApiFetch("/v2/data/Character");
+    cachedCharMap = {};
+    (Array.isArray(cRes.data) ? cRes.data : []).forEach(row => {
+      const ch = findCharByCode(row.name || row.resource || "");
+      if (ch && row.code != null) cachedCharMap[row.code] = ch;
+    });
+  }
+}
+
+async function fetchMostCharsForNickname(nickname) {
+  const uRes = await erApiFetch(`/v1/user/nickname?query=${encodeURIComponent(nickname)}`);
+  const userId = uRes?.user?.userId;
+  if (!userId) return [];
+
+  const uidPath = encodeURIComponent(userId);
+  let stats = [];
+  for (const mode of [3, 2]) {
+    try {
+      const stRes = await erApiFetch(`/v2/user/stats/uid/${uidPath}/${cachedSeasonId}/${mode}`);
+      if (Array.isArray(stRes.userStats) && stRes.userStats.length) {
+        stats = stRes.userStats[0]?.characterStats || [];
+        if (stats.length) break;
+      }
+    } catch {}
+  }
+
+  if (stats.length) {
+    const top = [...stats].sort((a, b) => (b.usages || b.totalGames || 0) - (a.usages || a.totalGames || 0)).slice(0, 5);
+    return top.map(st => {
+      const ch = cachedCharMap[st.characterCode];
+      return ch ? `${ch.n}|${ch.wList[0].w}` : null;
+    }).filter(Boolean);
+  }
+
+  // 통계가 비어있으면 최근 경기에서 빈도 추출
+  const gRes = await erApiFetch(`/v1/user/games/uid/${uidPath}`);
+  const games = Array.isArray(gRes.userGames) ? gRes.userGames : [];
+  const counts = {};
+  games.forEach(g => { if (g.characterNum != null) counts[g.characterNum] = (counts[g.characterNum] || 0) + 1; });
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([code]) => {
+      const ch = cachedCharMap[Number(code)];
+      return ch ? `${ch.n}|${ch.wList[0].w}` : null;
+    })
+    .filter(Boolean);
+}
+
+async function syncByOpenApi() {
+  const hasNames = teamNames.some(n => (n || "").trim());
+  if (!hasNames) return showToast("닉네임을 먼저 1명 이상 입력해 주세요!");
+
+  if (!erApiKey.trim()) {
+    // 로컬 백엔드 API가 있으면 시도, 없으면 API 키 모달 오픈
+    const syncedLocal = await tryLocalBackendSync();
+    if (syncedLocal > 0) {
+      renderAllViews();
+      return showToast(`✨ ${syncedLocal}명의 전적을 불러왔어요!`);
+    }
+    openApiModal();
+    return showToast("🔑 오픈 API 키를 먼저 입력해 주세요!");
+  }
+
+  showToast("⏳ 오픈 API로 전적을 불러오는 중...");
+  try {
+    await ensureMetaCache();
+    let updated = 0;
+    for (let i = 0; i < 3; i++) {
+      const nick = (teamNames[i] || "").trim();
+      if (!nick) continue;
+      try {
+        const keys = await fetchMostCharsForNickname(nick);
+        if (keys.length) {
+          teamPools[i] = [...new Set(keys)];
+          updated++;
+        }
+      } catch {}
+    }
+    if (updated > 0) {
+      savePools();
+      renderAllViews();
+      showToast(`✨ ${updated}명의 모스트 실험체를 불러왔어요!`);
+    } else {
+      showToast("조회된 전적이 없거나 닉네임을 찾을 수 없어요.");
+    }
+  } catch (err) {
+    if (err.message === "INVALID_KEY") showToast("❌ API 키를 다시 확인해 주세요.");
+    else showToast("⚠️ API 호출에 실패했어요. (CORS 또는 네트워크 확인)");
+  }
+}
+
+async function tryLocalBackendSync() {
+  if (!location.protocol.startsWith("http") || !teamNames.some(n => (n || "").trim())) return 0;
+  try {
+    const params = new URLSearchParams({
+      n1: (teamNames[0] || "").trim(),
+      n2: (teamNames[1] || "").trim(),
+      n3: (teamNames[2] || "").trim()
+    });
+    const headers = erApiKey.trim() ? { "x-api-key": erApiKey.trim() } : {};
+    const resp = await fetch(`/api/team-sync?${params.toString()}`, { cache: "no-store", headers });
+    if (!resp.ok) return 0;
+    const data = await resp.json();
+    let liveUpdated = 0;
+    if (data && data.ok && Array.isArray(data.players)) {
+      data.players.forEach((charNames, idx) => {
+        if (Array.isArray(charNames) && charNames.length) {
+          const keys = charNames.map(en => {
+            const ch = findCharByCode(en);
+            return ch ? `${ch.n}|${ch.wList[0].w}` : null;
+          }).filter(Boolean);
+          if (keys.length) {
+            teamPools[idx] = [...new Set(keys)];
+            liveUpdated++;
+          }
+        }
+      });
+      if (liveUpdated > 0) savePools();
+    }
+    return liveUpdated;
+  } catch { return 0; }
+}
+
+async function refreshAll(showFeedback = true, tryLiveApi = true) {
+  const btn = document.getElementById("global-refresh-btn");
+  if (btn && showFeedback) {
+    btn.classList.remove("spinning");
+    void btn.offsetWidth;
+    btn.classList.add("spinning");
+  }
+
+  let liveUpdated = 0;
+  if (tryLiveApi) {
+    liveUpdated = await tryLocalBackendSync();
+    if (liveUpdated === 0 && erApiKey.trim() && teamNames.some(n => (n || "").trim())) {
+      try {
+        await ensureMetaCache();
+        for (let i = 0; i < 3; i++) {
+          const nick = (teamNames[i] || "").trim();
+          if (!nick) continue;
+          const keys = await fetchMostCharsForNickname(nick);
+          if (keys.length) { teamPools[i] = [...new Set(keys)]; liveUpdated++; }
+        }
+        if (liveUpdated > 0) savePools();
+      } catch {}
+    }
+  }
+
+  if (liveUpdated === 0) loadFromStorage();
+  renderAllViews();
+
+  if (showFeedback) {
+    showToast(liveUpdated > 0 ? `🔄 ${liveUpdated}명의 최신 전적을 반영했어요!` : "🔄 새로고침 완료!");
+  }
+}
+
+function renderAllViews() {
+  switchTab(activeTab, false);
+  renderSlots();
+  renderFilters();
+  renderCharGrid();
+  renderPoolPlayers();
+  renderPoolRoleFilters();
+  renderPoolCharGrid();
+  generateTeamComps();
+  renderSavedList();
+}
+
+function switchTab(tab, persist = true) {
+  activeTab = tab;
+  if (persist) localStorage.setItem("er_active_tab", tab);
+  document.getElementById("tab-builder").classList.toggle("hidden", tab !== "builder");
+  document.getElementById("tab-pool").classList.toggle("hidden", tab !== "pool");
+  document.getElementById("tab-saved").classList.toggle("hidden", tab !== "saved");
+  document.querySelectorAll(".tab-btn").forEach((b, i) => {
+    b.classList.toggle("active", (i === 0 && tab === "builder") || (i === 1 && tab === "pool") || (i === 2 && tab === "saved"));
+  });
+  if (tab === "pool") { renderPoolPlayers(); renderPoolRoleFilters(); renderPoolCharGrid(); generateTeamComps(); }
+  if (tab === "saved") { renderSavedList(); }
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.getElementById("mode-group-btn").classList.toggle("active", mode === "group");
+  document.getElementById("mode-char-btn").classList.toggle("active", mode === "char");
+  document.getElementById("mode-weapon-btn").classList.toggle("active", mode === "weapon");
+  renderCharGrid();
+}
+
+function resetFilters() {
+  selectedRole = "전체";
+  document.getElementById("search-input").value = "";
+  document.getElementById("sort-select").value = "name";
+  renderFilters(); renderCharGrid();
+}
+
+// ---------- 탭 1: 조합 짜기 ----------
+function renderSlots() {
+  const container = document.getElementById("squad-slots");
+  container.innerHTML = "";
+  squad.forEach((pick, idx) => {
+    const b = getBuild(pick);
+    const ch = b ? getChar(b.n) : null;
+    const label = getPlayerLabel(idx);
+    const div = document.createElement("div");
+    div.className = `slot-card ${b ? "filled" : ""} ${activeSlot === idx ? "active-target" : ""}`;
+    if (b) div.style.setProperty("--role-color", mainRoleColor(b));
+    div.onclick = () => { activeSlot = idx; renderSlots(); };
+
+    if (b && ch) {
+      div.innerHTML = `
+        <div class="slot-portrait-pane" style="--role-color:${mainRoleColor(b)}">
+          ${avatarHtml(b, "Large", "slot-portrait")}
+          <div style="display:flex; align-items:center; gap:5px;">
+            <span class="tier-badge tier-${b.tier}">${b.tier}</span>
+            <span class="wr-text ${wrClass(b.wr)}">${b.wr.toFixed(1)}%</span>
+          </div>
+        </div>
+        <div class="slot-content">
+          <div>
+            <div class="slot-header">
+              <span class="slot-player-pill">${esc(label)}</span>
+              <button class="remove-circle" title="해제" onclick="event.stopPropagation(); removeSlot(${idx})">✕</button>
+            </div>
+            <div class="slot-name-row">
+              <span class="slot-name">${b.n}</span>
+              <span class="weapon-badge">${b.w}</span>
+            </div>
+            <div class="tags">
+              ${b.r.map(r => `<span class="tag ${ROLE_META[r].cls}">${ROLE_META[r].icon} ${r}</span>`).join("")}
+              <span class="tag">${b.rng}</span>
+            </div>
+          </div>
+          ${ch.wList.length > 1 ? `
+            <div class="weapon-switcher" onclick="event.stopPropagation();">
+              ${ch.wList.map(wo => `<button class="w-chip ${wo.w === b.w ? "active" : ""}" onclick="changeSlotWeapon(${idx}, '${wo.w}')">${wo.w}</button>`).join("")}
+            </div>
+          ` : `<div></div>`}
+        </div>
+      `;
+    } else {
+      div.innerHTML = `
+        <div class="slot-empty">
+          <div class="slot-empty-icon">+</div>
+          <b style="color:#fff; font-size:0.9rem;">${esc(label)}</b>
+          <span>${activeSlot === idx ? "아래 카드를 눌러 채우기" : "클릭해서 선택"}</span>
+        </div>
+      `;
+    }
+    container.appendChild(div);
+  });
+  renderAnalysis();
+}
+
+function changeSlotWeapon(slotIdx, weaponName) {
+  if (!squad[slotIdx]) return;
+  squad[slotIdx].weapon = weaponName;
+  saveSquadState();
+  renderSlots(); renderCharGrid();
+}
+function removeSlot(idx) {
+  squad[idx] = null; activeSlot = idx;
+  saveSquadState();
+  renderSlots(); renderCharGrid();
+}
+function pickBuild(name, weapon = null) {
+  const ch = getChar(name);
+  if (!ch) return;
+  const targetW = weapon || ch.wList[0].w;
+  const existingIdx = squad.findIndex(s => s && s.name === name);
+  if (existingIdx !== -1) {
+    if (squad[existingIdx].weapon !== targetW) squad[existingIdx].weapon = targetW;
+    else { squad[existingIdx] = null; activeSlot = existingIdx; }
+  } else {
+    squad[activeSlot] = { name, weapon: targetW };
+    const nextEmpty = squad.findIndex(s => s === null);
+    if (nextEmpty !== -1) activeSlot = nextEmpty;
+  }
+  saveSquadState();
+  renderSlots(); renderCharGrid();
+}
+function clearSquad() {
+  squad = [null, null, null]; activeSlot = 0;
+  saveSquadState();
+  renderSlots(); renderCharGrid();
+}
+
+function renderFilters() {
+  document.getElementById("role-filters").innerHTML = ROLES.map(r => `
+    <button class="role-chip ${selectedRole === r ? "active" : ""}"
+      style="--chip-color:${ROLE_META[r].color}"
+      onclick="selectedRole='${r}'; renderFilters(); renderCharGrid();">
+      ${ROLE_META[r].icon} ${r}
+    </button>
+  `).join("");
+}
+
+function sortBuilds(list, sortBy) {
+  const tierRank = { S: 1, A: 2, B: 3, C: 4 };
+  if (sortBy === "wr") return list.sort((a, b) => b.wr - a.wr);
+  if (sortBy === "tier") return list.sort((a, b) => (tierRank[a.tier] || 9) - (tierRank[b.tier] || 9) || b.wr - a.wr);
+  return list.sort((a, b) => a.n.localeCompare(b.n, "ko"));
+}
+
+function matchesQuery(q, chName, wListItem) {
+  if (!q) return true;
+  return normSearch(`${chName}${wListItem.w}${wListItem.r.join("")}`).includes(q);
+}
+
+function renderCharCardHtml(ch, rep, showWeaponPills = true) {
+  const selSlot = squad.find(s => s && s.name === ch.n);
+  const isSel = showWeaponPills ? Boolean(selSlot) : Boolean(selSlot && selSlot.weapon === rep.w);
+  const color = mainRoleColor(rep);
+
+  return `
+    <div class="char-card ${isSel ? "selected" : ""}" style="--role-color:${color}" onclick="pickBuild('${ch.n}','${rep.w}')">
+      <div class="card-art-wrap" style="--role-color:${color}">
+        ${avatarHtml(rep, "Card", "card-avatar")}
+        <span class="tier-badge tier-${rep.tier} card-badge-tl">${rep.tier}</span>
+        <span class="wr-text ${wrClass(rep.wr)} card-badge-tr">${rep.wr.toFixed(1)}%</span>
+        ${isSel ? `<span class="card-selected-mark">✓</span>` : ""}
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="card-name">${ch.n}</div>
+          <div class="card-role">${rep.r.map(r => ROLE_META[r].icon + " " + r).join(" · ")}</div>
+        </div>
+        ${showWeaponPills ? `
+          <div class="card-w-pills">
+            ${ch.wList.map(wo => `
+              <span class="card-w-pill ${selSlot && selSlot.weapon === wo.w ? "active-w" : (!selSlot && wo.w === rep.w && ch.wList.length > 1 ? "active-w" : "")}"
+                onclick="event.stopPropagation(); pickBuild('${ch.n}','${wo.w}')">${wo.w}</span>
+            `).join("")}
+          </div>
+        ` : `<div class="card-w-pills"><span class="card-w-pill active-w">${rep.w}</span></div>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderCharGrid() {
+  const q = normSearch(document.getElementById("search-input").value);
+  const sortBy = document.getElementById("sort-select").value;
+  const container = document.getElementById("char-grid-container");
+
+  if (viewMode === "weapon") {
+    const list = sortBuilds(ALL_BUILDS.filter(b => (selectedRole === "전체" || b.r.includes(selectedRole)) && matchesQuery(q, b.n, b)), sortBy);
+    container.innerHTML = list.length
+      ? `<div class="char-grid">${list.map(b => renderCharCardHtml(getChar(b.n), b, false)).join("")}</div>`
+      : `<div class="empty-vault" style="padding:28px;">조건에 맞는 실험체가 없어요.</div>`;
+    return;
+  }
+
+  let charItems = [];
+  CHARS.forEach(ch => {
+    const matchedWeapons = ch.wList.filter(wo => selectedRole === "전체" || wo.r.includes(selectedRole));
+    if (!matchedWeapons.length) return;
+    if (q && !matchedWeapons.some(wo => matchesQuery(q, ch.n, wo))) return;
+
+    const selSlot = squad.find(s => s && s.name === ch.n);
+    const chosenW = (selSlot && matchedWeapons.find(x => x.w === selSlot.weapon))
+      || [...matchedWeapons].sort((a, b) => b.wr - a.wr)[0];
+    charItems.push({ ch, rep: { n: ch.n, codes: ch.codes, ...chosenW }, matchedWeapons });
+  });
+
+  const tierRank = { S: 1, A: 2, B: 3, C: 4 };
+  if (sortBy === "wr") charItems.sort((a, b) => b.rep.wr - a.rep.wr);
+  else if (sortBy === "tier") charItems.sort((a, b) => (tierRank[a.rep.tier] || 9) - (tierRank[b.rep.tier] || 9) || b.rep.wr - a.rep.wr);
+  else charItems.sort((a, b) => a.ch.n.localeCompare(b.ch.n, "ko"));
+
+  if (!charItems.length) {
+    container.innerHTML = `<div class="empty-vault" style="padding:28px;">조건에 맞는 실험체가 없어요.</div>`;
+    return;
+  }
+
+  if (viewMode === "char") {
+    container.innerHTML = `<div class="char-grid">${charItems.map(x => renderCharCardHtml(x.ch, x.rep, true)).join("")}</div>`;
+  } else {
+    const groupsToShow = selectedRole === "전체" ? GROUP_ORDER : [selectedRole];
+    let html = "";
+    groupsToShow.forEach(role => {
+      const itemsInRole = charItems.filter(x => x.matchedWeapons.some(wo => wo.r.includes(role)));
+      if (!itemsInRole.length) return;
+      const meta = ROLE_META[role];
+      html += `
+        <div class="role-section">
+          <div class="role-section-header" style="--sec-color:${meta.color}">
+            <span>${meta.icon} ${role} · ${itemsInRole.length}</span>
+          </div>
+          <div class="char-grid">
+            ${itemsInRole.map(x => {
+              const selSlot = squad.find(s => s && s.name === x.ch.n);
+              const roleMatchedW = (selSlot && x.matchedWeapons.find(wo => wo.w === selSlot.weapon && wo.r.includes(role)))
+                || [...x.matchedWeapons].filter(wo => wo.r.includes(role)).sort((a, b) => b.wr - a.wr)[0];
+              return renderCharCardHtml(x.ch, { n: x.ch.n, codes: x.ch.codes, ...roleMatchedW }, true);
+            }).join("")}
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+}
+
+function evaluateSquad(picks) {
+  const team = picks.map(getBuild).filter(Boolean);
+  if (team.length < 3) return null;
+
+  let score = 60;
+  const feedback = [];
+  const melees = team.filter(c => c.rng === "근접").length;
+  const ranges = team.filter(c => c.rng === "원거리").length;
+
+  const hasTank = team.some(c => c.r.includes("탱커") || c.engS === 3);
+  const supportCount = team.filter(c => c.r.includes("서폿")).length;
+  const pureEnchanterCount = team.filter(c => c.r[0] === "서폿" && !c.r.includes("탱커") && c.dmg === "탱·서폿").length;
+  const hasAdc = team.some(c => c.r.includes("원딜"));
+
+  const totalEng = team.reduce((a, c) => a + c.engS, 0);
+  const totalCC = team.reduce((a, c) => a + c.cc, 0);
+  const basicDmg = team.filter(c => c.dmg === "평타" || c.dmg === "혼합").length;
+  const skillDmg = team.filter(c => c.dmg === "스킬" || c.dmg === "혼합").length;
+  const pureTankSup = team.filter(c => c.dmg === "탱·서폿").length;
+
+  let archetype = "균형 조합";
+  if (hasTank && supportCount >= 1 && hasAdc) archetype = "1탱 · 1원딜 · 1서폿";
+  else if (supportCount >= 1 && ranges >= 2) archetype = "1서폿 · 2원거리";
+  else if (supportCount >= 1 && melees >= 2) archetype = "1서폿 · 2근딜";
+  else if (hasTank && ranges === 2) archetype = "1탱 · 2원거리";
+  else if (hasTank && melees >= 2 && ranges === 1) archetype = "1탱 · 1근딜 · 1원딜";
+  else if (melees === 3) archetype = "3근딜 돌진";
+  else if (ranges === 3) archetype = "3원거리 포킹";
+
+  if (pureEnchanterCount >= 2) {
+    score -= 18;
+    feedback.push({type:"bad", text:"⚠ 서폿 2명 이상이라 화력이 부족해요"});
+  } else if (ranges === 3 && supportCount === 0) {
+    score -= 18;
+    feedback.push({type:"bad", text:"⚠ 앞라인이 없어 돌진에 취약해요"});
+  } else if (ranges === 3 && supportCount >= 1) {
+    score -= 6;
+    feedback.push({type:"warn", text:"💡 앞라인 부재로 거리 유지가 중요해요"});
+  } else if (melees === 3) {
+    if (totalEng >= 7) { score += 5; feedback.push({type:"warn", text:"⚡ 3근접이지만 진입력이 매우 좋아요"}); }
+    else { score -= 12; feedback.push({type:"bad", text:"⚠ 3근접이라 원거리 견제에 취약해요"}); }
+  } else if (hasTank && supportCount >= 1) {
+    score += 18;
+    feedback.push({type:"good", text:"✨ 탱커·서폿 시너지가 탄탄해요"});
+  } else if (hasTank) {
+    score += 15;
+    feedback.push({type:"good", text:"🛡️ 든든한 탱커가 교전을 열어요"});
+  } else if (supportCount >= 1 && melees >= 1) {
+    score += 12;
+    feedback.push({type:"good", text:"💚 근접 교전과 케어 궁합이 좋아요"});
+  } else if (melees >= 1 && totalEng >= 5) {
+    score += 8;
+    feedback.push({type:"good", text:"⚔️ 전사 라인이 앞을 잡아줄 수 있어요"});
+  } else {
+    score -= 8;
+    feedback.push({type:"warn", text:"💡 앞라인이 약해 선진입에 주의하세요"});
+  }
+
+  if (pureTankSup >= 2 && supportCount === 0) {
+    score -= 14;
+    feedback.push({type:"bad", text:"⚠ 후반 딜량이 부족할 수 있어요"});
+  } else if (basicDmg >= 1 && skillDmg >= 1) {
+    score += 12;
+    feedback.push({type:"good", text:"🎯 평타·스킬 딜 밸런스가 좋아요"});
+  } else if (basicDmg === 0) {
+    score -= 4;
+    feedback.push({type:"warn", text:"💡 스킬 위주라 지속 딜은 약해요"});
+  } else if (skillDmg === 0) {
+    score -= 4;
+    feedback.push({type:"warn", text:"💡 평타 위주라 광역 견제가 적어요"});
+  }
+
+  if (totalCC >= 6) score += 10;
+  else if (totalCC <= 3) score -= 8;
+
+  score = Math.max(20, Math.min(99, score));
+  const avgWr = team.reduce((a, c) => a + c.wr, 0) / 3;
+  const estWr = Math.max(8.0, Math.min(26.0, avgWr + (score - 72) * 0.14));
+
+  return { score, archetype, feedback, estWr, melees, ranges };
+}
+
+function getGradeInfo(score) {
+  if (score >= 88) return ["S", "#34d399"];
+  if (score >= 76) return ["A", "#38bdf8"];
+  if (score >= 62) return ["B", "#fbbf24"];
+  return ["C", "#fb7185"];
+}
+
+function renderAnalysis() {
+  const box = document.getElementById("analysis-box");
+  const filled = squad.filter(Boolean);
+  if (filled.length < 3) {
+    box.innerHTML = `<div style="color:var(--muted); font-size:0.88rem;">✨ 현재 <b style="color:var(--accent)">${filled.length} / 3명</b> — 3명을 채우면 시너지와 예상 승률이 계산돼요.</div>`;
+    return;
+  }
+  const res = evaluateSquad(squad);
+  if (!res) return;
+  const grade = getGradeInfo(res.score);
+
+  box.innerHTML = `
+    <div class="analysis-top">
+      <div>
+        <div style="font-size:1.12rem; font-weight:800; color:#fff;">${res.archetype}</div>
+        <div style="font-size:0.78rem; color:var(--muted);">근접 ${res.melees} · 원거리 ${res.ranges}</div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <div class="grade-pill">
+          <span style="font-size:0.76rem; color:var(--muted);">예상 승률</span>
+          <span style="color:${res.estWr>=15?'#6ee7b7':'#7dd3fc'}">${res.estWr.toFixed(1)}%</span>
+        </div>
+        <div class="grade-pill">
+          <span style="color:${grade[1]}">${grade[0]}등급 · ${res.score}점</span>
+        </div>
+      </div>
+    </div>
+    <div class="score-track">
+      <div class="score-fill" style="width:${res.score}%; background:linear-gradient(90deg, ${grade[1]}, #a78bfa);"></div>
+    </div>
+    <ul class="feedback-list">
+      ${res.feedback.map(f => `<li class="${f.type}">${f.text}</li>`).join("")}
+    </ul>
+  `;
+}
+
+function recommendThirdPick() {
+  const emptyCount = squad.filter(s => s === null).length;
+  if (emptyCount === 0) return showToast("이미 3명이 가득 찼어요!");
+  if (emptyCount === 3) return rollBalancedRandom();
+  const reliableBuilds = ALL_BUILDS.filter(b => !b.lowSample);
+
+  if (emptyCount === 1) {
+    const emptyIdx = squad.indexOf(null);
+    const chosenNames = squad.filter(Boolean).map(s => s.name);
+    let best = [];
+    reliableBuilds.forEach(b => {
+      if (chosenNames.includes(b.n)) return;
+      const test = [...squad]; test[emptyIdx] = { name: b.n, weapon: b.w };
+      const ev = evaluateSquad(test);
+      if (ev) best.push({ name: b.n, weapon: b.w, total: ev.score + ev.estWr * 1.5 });
+    });
+    if (!best.length) return;
+    best.sort((a, b) => b.total - a.total);
+    const pick = best[Math.floor(Math.random() * Math.min(5, best.length))];
+    squad[emptyIdx] = { name: pick.name, weapon: pick.weapon };
+  } else {
+    const p1 = squad.find(Boolean);
+    const candidates = [];
+    for (let i = 0; i < 150; i++) {
+      const a = reliableBuilds[Math.floor(Math.random() * reliableBuilds.length)];
+      const b = reliableBuilds[Math.floor(Math.random() * reliableBuilds.length)];
+      if (a.n === p1.name || b.n === p1.name || a.n === b.n) continue;
+      const ev = evaluateSquad([p1, { name: a.n, weapon: a.w }, { name: b.n, weapon: b.w }]);
+      if (ev) candidates.push({ pair: [{ name: a.n, weapon: a.w }, { name: b.n, weapon: b.w }], total: ev.score + ev.estWr * 1.5 });
+    }
+    if (!candidates.length) return;
+    candidates.sort((a, b) => b.total - a.total);
+    const chosen = candidates[Math.floor(Math.random() * Math.min(3, candidates.length))];
+    let idx = 0;
+    for (let s = 0; s < 3; s++) if (!squad[s]) squad[s] = chosen.pair[idx++];
+  }
+  activeSlot = 0;
+  saveSquadState();
+  renderSlots(); renderCharGrid();
+}
+
+function rollBalancedRandom() {
+  const reliableBuilds = ALL_BUILDS.filter(b => !b.lowSample);
+  let bestPick = null;
+  let bestTotal = -1;
+  for (let tries = 0; tries < 300; tries++) {
+    const shuffled = [...reliableBuilds].sort(() => Math.random() - 0.5);
+    const pick = [];
+    for (const b of shuffled) {
+      if (!pick.some(x => x.name === b.n)) pick.push({ name: b.n, weapon: b.w });
+      if (pick.length === 3) break;
+    }
+    const ev = evaluateSquad(pick);
+    if (!ev) continue;
+    const total = ev.score + ev.estWr * 1.5;
+    if (total > bestTotal) { bestTotal = total; bestPick = pick; }
+    if (ev.score >= 86 && ev.estWr >= 14.5) {
+      squad = pick; activeSlot = 0; saveSquadState(); renderSlots(); renderCharGrid();
+      return;
+    }
+  }
+  if (bestPick) { squad = bestPick; activeSlot = 0; saveSquadState(); renderSlots(); renderCharGrid(); }
+}
+
+function formatTeamLabel(picks) {
+  return picks.map(p => { const b = getBuild(p); return b ? `${b.n}(${b.w})` : ""; }).join(" + ");
+}
+function copyTextSafe(text, successMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+  } else fallbackCopy(text, successMsg);
+}
+function fallbackCopy(text, successMsg) {
+  const ta = document.createElement("textarea");
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); showToast(successMsg); } catch { showToast("복사에 실패했어요."); }
+  document.body.removeChild(ta);
+}
+function copyTeamText(picks, extraTitle = "") {
+  const ev = evaluateSquad(picks);
+  if (!ev) return;
+  const head = extraTitle ? `[${extraTitle}] ` : "";
+  copyTextSafe(`${head}${formatTeamLabel(picks)} (${ev.archetype} · ${ev.estWr.toFixed(1)}%)`, "📋 클립보드에 복사했어요!");
+}
+function copySquadText() {
+  if (squad.includes(null)) return showToast("먼저 3명을 모두 골라주세요!");
+  copyTeamText(squad);
+}
+
+// ---------- 탭 2: 팀원 추천 ----------
+function renderPoolRoleFilters() {
+  document.getElementById("pool-role-filters").innerHTML = ROLES.map(r => `
+    <button class="role-chip ${poolRoleFilter === r ? "active" : ""}"
+      style="--chip-color:${ROLE_META[r].color}"
+      onclick="poolRoleFilter='${r}'; renderPoolRoleFilters(); renderPoolCharGrid();">
+      ${ROLE_META[r].icon} ${r}
+    </button>
+  `).join("");
+}
+
+function highlightPlayerBox(idx) {
+  editingPlayerIdx = idx;
+  for (let i = 0; i < 3; i++) {
+    const boxEl = document.getElementById(`pbox-${i}`);
+    const statusEl = document.getElementById(`pstatus-${i}`);
+    if (boxEl) boxEl.classList.toggle("editing", i === idx);
+    if (statusEl) {
+      statusEl.style.color = i === idx ? "var(--accent)" : "var(--muted)";
+      statusEl.textContent = i === idx ? `편집 중 (${teamPools[i].length})` : `${teamPools[i].length}명`;
+    }
+  }
+  renderPoolCharGrid();
+}
+
+function updatePlayerName(idx, val) {
+  teamNames[idx] = val.trimStart();
+  saveNames();
+  const clearBtn = document.getElementById(`pclear-${idx}`);
+  if (clearBtn) clearBtn.classList.toggle("hidden", !val.trim());
+  document.querySelectorAll(`.rec-pname-${idx}`).forEach(el => { el.textContent = getPlayerLabel(idx); });
+  renderSlots();
+}
+
+function clearPlayerName(idx) {
+  teamNames[idx] = "";
+  saveNames();
+  const input = document.getElementById(`pname-${idx}`);
+  const clearBtn = document.getElementById(`pclear-${idx}`);
+  if (input) { input.value = ""; input.focus(); }
+  if (clearBtn) clearBtn.classList.add("hidden");
+  document.querySelectorAll(`.rec-pname-${idx}`).forEach(el => { el.textContent = getPlayerLabel(idx); });
+  renderSlots();
+}
+
+function removeFromPlayerPool(playerIdx, key) {
+  const pool = teamPools[playerIdx];
+  const idx = pool.indexOf(key);
+  if (idx !== -1) {
+    pool.splice(idx, 1);
+    savePools();
+    renderPoolPlayers();
+    renderPoolCharGrid();
+    generateTeamComps();
+  }
+}
+
+function renderPoolPlayers() {
+  const box = document.getElementById("pool-players");
+  box.innerHTML = teamPools.map((pool, i) => `
+    <div id="pbox-${i}" class="player-box ${editingPlayerIdx === i ? "editing" : ""}" onclick="editingPlayerIdx=${i}; renderPoolPlayers(); renderPoolCharGrid();">
+      <div class="player-head">
+        <span class="player-num-badge" style="background:${PLAYER_COLORS[i]}">${i + 1}P</span>
+        <div class="name-input-wrap" onclick="event.stopPropagation();">
+          <input type="text" class="player-name-input" id="pname-${i}"
+            value="${esc(teamNames[i])}"
+            placeholder="닉네임 입력"
+            maxlength="16"
+            onfocus="if(editingPlayerIdx!==${i}) highlightPlayerBox(${i});"
+            oninput="updatePlayerName(${i}, this.value)"
+            onkeydown="if(event.key==='Enter') this.blur();" />
+          <button type="button" class="name-clear-btn ${teamNames[i] ? "" : "hidden"}" id="pclear-${i}"
+            title="지우기"
+            onclick="event.stopPropagation(); clearPlayerName(${i})">✕</button>
+        </div>
+        <span id="pstatus-${i}" style="font-size:0.74rem; font-weight:700; white-space:nowrap; color:${editingPlayerIdx === i ? "var(--accent)" : "var(--muted)"}">
+          ${editingPlayerIdx === i ? `편집 중 (${pool.length})` : `${pool.length}명`}
+        </span>
+      </div>
+      <div class="pool-tags">
+        ${pool.length ? pool.map(key => {
+          const b = getBuild(key);
+          if (!b) return "";
+          const urls = getAssetCandidates(b);
+          return `<span class="pool-tag" style="border-color:${mainRoleColor(b)}">
+            <img src="${urls[0]}" alt="${esc(b.n)}" referrerpolicy="no-referrer"
+                 data-idx="0" data-fallbacks="${urls.join("|")}"
+                 onerror="const l=(this.dataset.fallbacks||'').split('|').filter(Boolean);const idx=parseInt(this.dataset.idx||'0',10)+1;if(idx<l.length){this.dataset.idx=idx;this.src=l[idx];}else{this.style.display='none';}"/>
+            <span>${b.n} <small style="color:var(--muted)">${b.w}</small></span>
+            <button type="button" class="pool-tag-x" title="제외" onclick="event.stopPropagation(); removeFromPlayerPool(${i}, '${b.key}')">✕</button>
+          </span>`;
+        }).join("") : `<span style="color:var(--muted); font-size:0.79rem;">아래에서 실험체를 골라주세요</span>`}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderPoolCharGrid() {
+  const q = normSearch(document.getElementById("pool-search").value);
+  const grid = document.getElementById("pool-char-grid");
+  const curPool = teamPools[editingPlayerIdx];
+  const filtered = ALL_BUILDS.filter(b => (poolRoleFilter === "전체" || b.r.includes(poolRoleFilter)) && matchesQuery(q, b.n, b));
+  grid.innerHTML = filtered.map(b => {
+    const isIn = curPool.includes(b.key);
+    const color = mainRoleColor(b);
+    return `
+      <div class="char-card ${isIn ? "selected" : ""}" style="--role-color:${color}" onclick="togglePoolChar('${b.key}')">
+        <div class="card-art-wrap" style="--role-color:${color}">
+          ${avatarHtml(b, "Card", "card-avatar")}
+          <span class="tier-badge tier-${b.tier} card-badge-tl">${b.tier}</span>
+          <span class="wr-text ${wrClass(b.wr)} card-badge-tr">${b.wr.toFixed(1)}%</span>
+          ${isIn ? `<span class="card-selected-mark">✓</span>` : ""}
+        </div>
+        <div class="card-body">
+          <div class="card-name">${b.n}</div>
+          <div class="card-w-pills"><span class="card-w-pill active-w">${b.w}</span></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function togglePoolChar(key) {
+  const pool = teamPools[editingPlayerIdx];
+  const idx = pool.indexOf(key);
+  if (idx === -1) pool.push(key); else pool.splice(idx, 1);
+  savePools(); renderPoolPlayers(); renderPoolCharGrid();
+  generateTeamComps();
+}
+function clearCurrentPlayerPool() {
+  teamPools[editingPlayerIdx] = [];
+  savePools(); renderPoolPlayers(); renderPoolCharGrid();
+  generateTeamComps();
+}
+
+function generateTeamComps() {
+  const [p1, p2, p3] = teamPools;
+  const resBox = document.getElementById("pool-results");
+  if (!p1.length || !p2.length || !p3.length) {
+    lastPoolRecs = [];
+    resBox.innerHTML = `<div class="analysis-box" style="color:var(--muted); font-size:0.86rem;">💡 1P·2P·3P 모두 1명 이상 고르면 겹치지 않는 추천 조합이 자동으로 나타나요.</div>`;
+    return;
+  }
+
+  const combos = [];
+  p1.forEach(aKey => {
+    const a = normalizePick(aKey);
+    p2.forEach(bKey => {
+      const b = normalizePick(bKey);
+      if (!a || !b || a.name === b.name) return;
+      p3.forEach(cKey => {
+        const c = normalizePick(cKey);
+        if (!c || c.name === a.name || c.name === b.name) return;
+        const ev = evaluateSquad([a, b, c]);
+        if (ev) combos.push({ team: [a, b, c], rankScore: ev.score + ev.estWr * 1.4, ...ev });
+      });
+    });
+  });
+
+  if (!combos.length) {
+    lastPoolRecs = [];
+    resBox.innerHTML = `<div class="analysis-box" style="color:var(--muted);">겹치지 않는 조합이 없어요. 각 팀원의 선택 폭을 조금 넓혀주세요!</div>`;
+    return;
+  }
+
+  combos.sort((a, b) => b.rankScore - a.rankScore);
+  lastPoolRecs = combos.slice(0, 15);
+
+  resBox.innerHTML = `
+    <div class="rec-list">
+      ${lastPoolRecs.map((item, idx) => `
+        <div class="rec-card">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b style="color:var(--accent); font-size:0.88rem;">#${idx + 1} · ${item.archetype}</b>
+              <b style="color:#6ee7b7; font-size:0.9rem;">${item.estWr.toFixed(1)}%</b>
+            </div>
+            <div class="rec-portraits">
+              ${item.team.map((pk, pIdx) => {
+                const b = getBuild(pk);
+                return `<div class="rec-mini-box" style="--role-color:${mainRoleColor(b)}">
+                  ${avatarHtml(b, "Mini", "mini-avatar")}
+                  <div style="font-size:0.78rem; font-weight:800; color:#fff;">${b.n}</div>
+                  <div style="font-size:0.66rem; color:#7dd3fc;">${b.w}</div>
+                  <div style="font-size:0.65rem; color:var(--muted); margin-top:1px;"><span class="rec-pname-${pIdx}">${esc(getPlayerLabel(pIdx))}</span> · ${b.wr.toFixed(1)}%</div>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" style="flex:1; justify-content:center; padding:6px;" onclick="loadPoolRec(${idx})">불러오기</button>
+            <button class="btn green" style="padding:6px 12px;" onclick="savePoolRec(${idx})">⭐</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function loadPoolRec(idx) { if (lastPoolRecs[idx]) loadToSimulator(lastPoolRecs[idx].team); }
+function savePoolRec(idx) {
+  if (!lastPoolRecs[idx]) return;
+  const team = lastPoolRecs[idx].team;
+  const hasAnyName = teamNames.some(n => (n || "").trim());
+  const defaultMemo = hasAnyName
+    ? team.map((pk, i) => `${getPlayerLabel(i)}: ${pk.name}(${pk.weapon})`).join(" / ")
+    : "";
+  openSaveModal(team, null, defaultMemo);
+}
+function loadToSimulator(picks) {
+  squad = picks.map(normalizePick);
+  activeSlot = 0;
+  saveSquadState();
+  switchTab("builder");
+  renderSlots(); renderCharGrid();
+}
+
+// ---------- 탭 3: 저장함 ----------
+function openSaveFromSimulator() {
+  if (squad.includes(null)) return showToast("먼저 3명을 모두 골라주세요!");
+  openSaveModal(squad.map(p => ({ ...p })));
+}
+function openSaveModal(teamArr, editId = null, defaultMemo = "") {
+  pendingSaveTeam = teamArr.map(normalizePick).filter(Boolean);
+  if (pendingSaveTeam.length < 3) return;
+  editingSavedId = editId;
+  const ev = evaluateSquad(pendingSaveTeam);
+
+  document.getElementById("modal-title").textContent = editId ? "✏️ 조합 수정" : "⭐ 조합 저장";
+  document.getElementById("modal-team-preview").innerHTML = pendingSaveTeam.map(pk => {
+    const b = getBuild(pk);
+    return `<div style="flex:1; background:rgba(9,13,24,0.55); border:1px solid var(--border); border-radius:14px; padding:8px; text-align:center;">
+      ${avatarHtml(b, "Mini", "mini-avatar")}
+      <div style="font-size:0.78rem; font-weight:800; color:#fff;">${b.n}</div>
+      <div style="font-size:0.66rem; color:#7dd3fc;">${b.w}</div>
+    </div>`;
+  }).join("");
+
+  if (editId) {
+    const found = savedSquads.find(s => s.id === editId);
+    document.getElementById("save-name-input").value = found ? found.name : "";
+    document.getElementById("save-memo-input").value = found ? found.memo : "";
+  } else {
+    document.getElementById("save-name-input").value = "";
+    document.getElementById("save-name-input").placeholder = ev.archetype;
+    document.getElementById("save-memo-input").value = defaultMemo || "";
+  }
+  document.getElementById("save-modal").classList.remove("hidden");
+  document.getElementById("save-name-input").focus();
+}
+function closeSaveModal() { document.getElementById("save-modal").classList.add("hidden"); }
+
+function confirmSaveSquad() {
+  const rawName = document.getElementById("save-name-input").value.trim();
+  const memo = document.getElementById("save-memo-input").value.trim();
+  const name = rawName || pendingSaveTeam.map(p => `${p.name}(${p.weapon})`).join(" · ");
+
+  if (editingSavedId) {
+    const target = savedSquads.find(s => s.id === editingSavedId);
+    if (target) { target.name = name; target.memo = memo; }
+    showToast("✏️ 수정되었어요!");
+  } else {
+    savedSquads.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name, memo, team: pendingSaveTeam.map(p => ({ ...p })),
+      createdAt: new Date().toLocaleDateString("ko-KR")
+    });
+    showToast("⭐ 저장함에 추가했어요!");
+  }
+  persistSavedSquads();
+  closeSaveModal();
+  if (!document.getElementById("tab-saved").classList.contains("hidden")) renderSavedList();
+}
+
+function loadSavedSquad(id) { const f = savedSquads.find(s => s.id === id); if (f) loadToSimulator(f.team); }
+function editSavedSquad(id) { const f = savedSquads.find(s => s.id === id); if (f) openSaveModal(f.team, id); }
+function copySavedSquad(id) { const f = savedSquads.find(s => s.id === id); if (f) copyTeamText(f.team, f.name); }
+function deleteSavedSquad(id) {
+  if (!confirm("이 조합을 삭제할까요?")) return;
+  savedSquads = savedSquads.filter(s => s.id !== id);
+  persistSavedSquads(); renderSavedList();
+}
+
+function renderSavedList() {
+  const container = document.getElementById("saved-list-container");
+  const q = normSearch(document.getElementById("saved-search").value);
+  const list = savedSquads.filter(item => {
+    if (!q) return true;
+    const teamText = item.team.map(t => { const b = getBuild(t); return b ? `${b.w}${b.n}${b.r.join("")}` : ""; }).join("");
+    return normSearch(item.name).includes(q) || normSearch(item.memo || "").includes(q) || normSearch(teamText).includes(q);
+  });
+
+  if (!savedSquads.length) {
+    container.innerHTML = `<div class="empty-vault">⭐ 아직 저장한 조합이 없어요.</div>`;
+    return;
+  }
+  if (!list.length) {
+    container.innerHTML = `<div class="empty-vault">검색 결과가 없어요.</div>`;
+    return;
+  }
+
+  container.innerHTML = `<div class="rec-list">` + list.map(item => {
+    const normTeam = item.team.map(normalizePick).filter(Boolean);
+    const ev = evaluateSquad(normTeam);
+    if (!ev) return "";
+    const grade = getGradeInfo(ev.score);
+    return `
+      <div class="rec-card">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <div style="font-size:1rem; font-weight:800; color:#fff;">${esc(item.name)}</div>
+              <div style="font-size:0.74rem; color:var(--muted);">${ev.archetype} · <b style="color:#6ee7b7">${ev.estWr.toFixed(1)}%</b></div>
+            </div>
+            <span style="background:${grade[1]}; color:#090d16; font-weight:900; padding:2px 9px; border-radius:999px; font-size:0.78rem;">${grade[0]} · ${ev.score}</span>
+          </div>
+
+          <div class="rec-portraits">
+            ${normTeam.map((pk, pIdx) => {
+              const b = getBuild(pk);
+              return `<div class="rec-mini-box" style="--role-color:${mainRoleColor(b)}">
+                ${avatarHtml(b, "Mini", "mini-avatar")}
+                <div style="font-size:0.78rem; font-weight:800; color:#fff;">${b.n}</div>
+                <div style="font-size:0.66rem; color:#7dd3fc;">${b.w}</div>
+                <div style="font-size:0.65rem; color:var(--muted);">${pIdx + 1}P · ${b.wr.toFixed(1)}%</div>
+              </div>`;
+            }).join("")}
+          </div>
+          ${item.memo ? `<div class="saved-memo">${esc(item.memo)}</div>` : ""}
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button class="btn" style="flex:1; justify-content:center; padding:6px;" onclick="loadSavedSquad('${item.id}')">불러오기</button>
+          <button class="btn" style="padding:6px 10px;" onclick="editSavedSquad('${item.id}')">✏️</button>
+          <button class="btn" style="padding:6px 10px;" onclick="copySavedSquad('${item.id}')">📋</button>
+          <button class="btn danger" style="padding:6px 10px;" onclick="deleteSavedSquad('${item.id}')">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join("") + `</div>`;
+}
+
+function exportSavedJson() {
+  if (!savedSquads.length) return showToast("내보낼 항목이 없어요.");
+  copyTextSafe(JSON.stringify(savedSquads), "📋 내보내기 데이터를 복사했어요!");
+}
+function openImportModal() {
+  document.getElementById("import-json-input").value = "";
+  document.getElementById("import-modal").classList.remove("hidden");
+}
+function closeImportModal() { document.getElementById("import-modal").classList.add("hidden"); }
+function confirmImportJson() {
+  try {
+    const arr = JSON.parse(document.getElementById("import-json-input").value.trim());
+    if (!Array.isArray(arr)) throw new Error();
+    let added = 0;
+    arr.forEach(item => {
+      if (item && Array.isArray(item.team) && item.team.length === 3 && item.team.every(t => normalizePick(t))) {
+        savedSquads.unshift({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name: String(item.name || "가져온 항목"),
+          memo: String(item.memo || ""),
+          team: item.team.map(normalizePick),
+          createdAt: item.createdAt || new Date().toLocaleDateString("ko-KR")
+        });
+        added++;
+      }
+    });
+    persistSavedSquads(); closeImportModal(); renderSavedList();
+    showToast(`📥 ${added}개 불러왔어요!`);
+  } catch { showToast("올바른 JSON 형식이 아니에요."); }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeSaveModal(); closeImportModal(); closeApiModal(); }
+});
+window.addEventListener("storage", () => refreshAll(false, false));
+
+loadFromStorage();
+renderAllViews();
+</script>
+</body>
+</html>
